@@ -20,7 +20,7 @@ const STANDARD_EVENTS_TO_TRACK = [
   BID_WON,
 ];
 
-const CONFIG_URL_PREFIX = 'https://analytics.id5-tech.io/v1/config';
+const CONFIG_URL_PREFIX = 'https://api.id5-sync.com/analytics';
 const TZ = new Date().getTimezoneOffset();
 const PBJS_VERSION = 'v' + '$prebid.version$';
 const ID5_REDACTED = '__ID5_REDACTED__';
@@ -110,9 +110,7 @@ const ENABLE_FUNCTION = (config) => {
     return;
   }
 
-  const configUrl = _this.options.configUrl || `${CONFIG_URL_PREFIX}/pbjs/${partnerId}`;
-
-  ajax(configUrl, (result) => {
+  ajax(`${CONFIG_URL_PREFIX}/${partnerId}/pbjs`, (result) => {
     logInfo('id5Analytics: Received from configuration endpoint', result);
 
     const configFromServer = JSON.parse(result);
