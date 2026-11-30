@@ -33,7 +33,7 @@ describe('ID5 ID System', function () {
   const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
   const ID5_TEST_PARTNER_ID = 173;
   const ID5_ENDPOINT = `https://id5-sync.com/g/v2/${ID5_TEST_PARTNER_ID}.json`;
-  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v1/config`;
+  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v2/config`;
   const ID5_EXTENSIONS_ENDPOINT = 'https://extensions.id5-sync.com/test';
   const ID5_API_CONFIG = {
     fetchCall: {
@@ -721,10 +721,12 @@ describe('ID5 ID System', function () {
           fetchCall: {
             url: ID5_ENDPOINT
           },
-          extensionsCall: {
-            url: ID5_EXTENSIONS_ENDPOINT,
-            method: 'GET'
-          }
+          extensionsCalls: [
+            {
+              url: ID5_EXTENSIONS_ENDPOINT,
+              method: 'GET'
+            }
+          ]
         });
         expect(extensionsRequest.url).is.eq(ID5_EXTENSIONS_ENDPOINT);
         failExtensionsRequest(extensionsRequest);
@@ -789,10 +791,12 @@ describe('ID5 ID System', function () {
         fetchCall: {
           url: ID5_ENDPOINT
         },
-        extensionsCall: {
-          url: ID5_EXTENSIONS_ENDPOINT,
-          method: 'GET'
-        }
+        extensionsCalls: [
+          {
+            url: ID5_EXTENSIONS_ENDPOINT,
+            method: 'GET'
+          }
+        ]
       });
       expect(extensionsRequest.url).is.eq(ID5_EXTENSIONS_ENDPOINT);
       expect(extensionsRequest.method).is.eq('GET');
@@ -822,14 +826,16 @@ describe('ID5 ID System', function () {
         fetchCall: {
           url: ID5_ENDPOINT
         },
-        extensionsCall: {
-          url: ID5_EXTENSIONS_ENDPOINT,
-          method: 'POST',
-          body: {
-            x: '1',
-            y: 2
+        extensionsCalls: [
+          {
+            url: ID5_EXTENSIONS_ENDPOINT,
+            method: 'POST',
+            body: {
+              x: '1',
+              y: 2
+            }
           }
-        }
+        ]
       });
       expect(extensionsRequest.url).is.eq(ID5_EXTENSIONS_ENDPOINT);
       expect(extensionsRequest.method).is.eq('POST');

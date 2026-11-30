@@ -38,7 +38,7 @@ const MODULE_NAME = 'id5Id';
 const GVLID = 131;
 export const ID5_STORAGE_NAME = 'id5id';
 const LOG_PREFIX = 'User ID - ID5 submodule: ';
-const ID5_API_CONFIG_URL = 'https://prebid.id5-tech.io/v1/config';
+const ID5_API_CONFIG_URL = 'https://prebid.id5-tech.io/v2/config';
 const REDACTED = '__ID5_REDACTED__';
 const ID5_DOMAIN = 'id5-sync.com';
 const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
@@ -84,8 +84,7 @@ export const storage = getStorageManager({ moduleType: MODULE_TYPE_UID, moduleNa
 /**
  * @typedef {Object} DynamicConfig
  * @property {FetchCallConfig} [fetchCall] - The fetch call configuration
- * @property {ExtensionsCallConfig} [extensionsCall] - The extensions call configuration
- * @property {ExtensionsCallConfig[]} [extensionsCalls] - The extensions calls to make in parallel, taking precedence over extensionsCall
+ * @property {ExtensionsCallConfig[]} [extensionsCalls] - The extensions calls to make in parallel
  */
 
 /**
@@ -408,7 +407,7 @@ export class IdFetchFlow {
   }
 
   async #collectExtensions(fetchFlowConfig) {
-    const extensionsCalls = fetchFlowConfig.extensionsCalls || [fetchFlowConfig.extensionsCall].filter(call => call !== undefined);
+    const extensionsCalls = fetchFlowConfig.extensionsCalls || [];
     const responses = await Promise.all(extensionsCalls.map(call => this.#callForExtensions(call)));
     const extensions = Object.assign({}, ...responses);
     return isEmpty(extensions) ? undefined : extensions;
