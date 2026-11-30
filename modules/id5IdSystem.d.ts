@@ -54,7 +54,7 @@ export interface Id5SubmoduleParams {
   exposeTargeting?: boolean;
   /**
    * URL of the endpoint serving the ID5 module configuration.
-   * Defaults to https://prebid.id5-tech.io/v2/config/pbjs/{partner}. Intended for debugging and testing.
+   * Defaults to https://prebid.id5-tech.io/v1/config/pbjs. Intended for debugging and testing.
    */
   configUrl?: string;
   /**
