@@ -366,12 +366,10 @@ export class IdFetchFlow {
    * @returns {Promise<Id5Response>} The result of calling the server side
    */
   async execute() {
-    const configCallPromise = this.#callForConfig()
-      .catch(error => {
-        logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
-        return {};
-      })
-      .then(dynamicConfig => ({ ...dynamicConfig, fetchCall: dynamicConfig.fetchCall || this.#defaultFetchCall() }));
+    const configCallPromise = this.#callForConfig().catch(error => {
+      logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
+      return this.#defaultConfig();
+    });
     if (this.#isExternalModule()) {
       try {
         return await this.#externalModuleFlow(configCallPromise);
@@ -425,11 +423,15 @@ export class IdFetchFlow {
     }
     const dynamicConfig = await response.json();
     logInfo(LOG_PREFIX + 'config response received from the server', dynamicConfig);
+    if (!dynamicConfig?.fetchCall?.url) {
+      throw new Error('Config endpoint responded without a fetch call');
+    }
     return dynamicConfig;
   }
 
-  #defaultFetchCall() {
-    return { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` };
+  // The fetch is the only call the module can make on its own; the rest comes from the configuration.
+  #defaultConfig() {
+    return { fetchCall: { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` } };
   }
 
   async #callForExtensions(extensionsCallConfig) {
