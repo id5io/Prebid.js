@@ -364,10 +364,12 @@ export class IdFetchFlow {
    * @returns {Promise<Id5Response>} The result of calling the server side
    */
   async execute() {
-    const configCallPromise = this.#callForConfig().catch(error => {
-      logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing without a dynamic configuration.', error);
-      return {};
-    });
+    const configCallPromise = this.#callForConfig()
+      .catch(error => {
+        logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
+        return {};
+      })
+      .then(dynamicConfig => ({ fetchCall: this.#defaultFetchCall(), ...dynamicConfig }));
     if (this.#isExternalModule()) {
       try {
         return await this.#externalModuleFlow(configCallPromise);
@@ -420,6 +422,10 @@ export class IdFetchFlow {
     return dynamicConfig;
   }
 
+  #defaultFetchCall() {
+    return { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` };
+  }
+
   async #callForExtensions(extensionsCallConfig) {
     if (extensionsCallConfig === undefined) {
       return undefined;
@@ -442,8 +448,8 @@ export class IdFetchFlow {
   }
 
   async #callId5Fetch(fetchCallConfig, extensionsData) {
-    const fetchUrl = fetchCallConfig?.url || `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json`;
-    const additionalData = fetchCallConfig?.overrides || {};
+    const fetchUrl = fetchCallConfig.url;
+    const additionalData = fetchCallConfig.overrides || {};
     const body = JSON.stringify({
       ...this.#createFetchRequestData(),
       ...additionalData,
