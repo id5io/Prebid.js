@@ -863,6 +863,27 @@ describe('ID5 ID System', function () {
       expect(server.requests.map(request => request.url)).to.not.include(ID5_BOUNCE_URL);
     });
 
+    it('should not call bounce when the fetch call is a default one', async function () {
+      const xhrServerMock = new XhrServerMock(server, false);
+
+      // Trigger the fetch but we await on it later
+      const submoduleResponsePromise = callSubmoduleGetId(getId5FetchConfig(), undefined, undefined);
+
+      const configRequest = await xhrServerMock.expectConfigRequest();
+      const fetchRequest = await xhrServerMock.respondWithConfigAndExpectNext(configRequest, {
+        fetchCall: {
+          url: ID5_ENDPOINT,
+          isDefault: true
+        }
+      });
+      expect(fetchRequest.url).is.eq(ID5_ENDPOINT);
+      expect(JSON.parse(fetchRequest.requestBody).extensions).is.undefined;
+
+      fetchRequest.respond(200, responseHeader, JSON.stringify(ID5_JSON_RESPONSE));
+      await submoduleResponsePromise;
+      expect(server.requests.map(request => request.url)).to.not.include(ID5_BOUNCE_URL);
+    });
+
     it('should call the ID5 server with signature field from stored object', async function () {
       const xhrServerMock = new XhrServerMock(server);
 
