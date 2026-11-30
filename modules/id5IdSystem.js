@@ -368,7 +368,7 @@ export class IdFetchFlow {
   async execute() {
     const configCallPromise = this.#callForConfig().catch(error => {
       logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
-      return this.#defaultConfig();
+      return { fetchCall: { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` } };
     });
     if (this.#isExternalModule()) {
       try {
@@ -427,11 +427,6 @@ export class IdFetchFlow {
       throw new Error('Config endpoint responded without a fetch call');
     }
     return dynamicConfig;
-  }
-
-  // The fetch is the only call the module can make on its own; the rest comes from the configuration.
-  #defaultConfig() {
-    return { fetchCall: { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` } };
   }
 
   async #callForExtensions(extensionsCallConfig) {
