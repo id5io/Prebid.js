@@ -33,7 +33,7 @@ describe('ID5 ID System', function () {
   const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
   const ID5_TEST_PARTNER_ID = 173;
   const ID5_ENDPOINT = `https://id5-sync.com/g/v2/${ID5_TEST_PARTNER_ID}.json`;
-  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v2/config/pbjs`;
+  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v1/config`;
   const ID5_EXTENSIONS_ENDPOINT = 'https://extensions.id5-sync.com/test';
   const ID5_API_CONFIG = {
     fetchCall: {
@@ -633,7 +633,7 @@ describe('ID5 ID System', function () {
 
       const configRequest = await xhrServerMock.expectConfigRequest();
       const requestBody = JSON.parse(configRequest.requestBody);
-      expect(requestBody).is.deep.eq(id5FetchConfig);
+      expect(requestBody).is.deep.eq({ ...id5FetchConfig, multiExtensions: true });
 
       const fetchRequest = await xhrServerMock.respondWithConfigAndExpectNext(configRequest);
       fetchRequest.respond(200, responseHeader, JSON.stringify(ID5_JSON_RESPONSE));

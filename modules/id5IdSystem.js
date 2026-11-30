@@ -38,7 +38,7 @@ const MODULE_NAME = 'id5Id';
 const GVLID = 131;
 export const ID5_STORAGE_NAME = 'id5id';
 const LOG_PREFIX = 'User ID - ID5 submodule: ';
-const ID5_API_CONFIG_URL = 'https://prebid.id5-tech.io/v2/config/pbjs';
+const ID5_API_CONFIG_URL = 'https://prebid.id5-tech.io/v1/config';
 const REDACTED = '__ID5_REDACTED__';
 const ID5_DOMAIN = 'id5-sync.com';
 const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
@@ -415,7 +415,10 @@ export class IdFetchFlow {
     const url = this.submoduleConfig.params.configUrl || ID5_API_CONFIG_URL; // override for debug/test purposes only
     const response = await fetch(url, {
       method: 'POST',
-      body: JSON.stringify(redactSensitiveFields(this.submoduleConfig)),
+      body: JSON.stringify({
+        ...redactSensitiveFields(this.submoduleConfig),
+        multiExtensions: true
+      }),
       credentials: 'omit'
     });
     if (!response.ok) {
