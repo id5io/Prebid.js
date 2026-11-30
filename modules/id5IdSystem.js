@@ -78,7 +78,7 @@ export const storage = getStorageManager({ moduleType: MODULE_TYPE_UID, moduleNa
  * @property {string} [url] - The URL for the extensions endpoint
  * @property {string} [method] - Overrides the HTTP method to use to make the call
  * @property {Object} [body] - Specifies a body to pass to the extensions endpoint
- * @property {string} [credentials] - Overrides the credentials mode of the call
+ * @property {string} [credentials] - The credentials mode of the call, 'omit' when not given
  */
 
 /**
@@ -431,7 +431,7 @@ export class IdFetchFlow {
 
   async #callForExtensions(extensionsCallConfig) {
     try {
-      const { url, credentials } = extensionsCallConfig;
+      const { url, credentials = 'omit' } = extensionsCallConfig;
       const method = extensionsCallConfig.method || 'GET';
       const body = method === 'GET' ? undefined : JSON.stringify(extensionsCallConfig.body || {});
       const response = await fetch(url, { method, body, credentials });
