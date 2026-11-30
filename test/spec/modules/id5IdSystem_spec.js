@@ -1028,7 +1028,7 @@ describe('ID5 ID System', function () {
         const submoduleResponse = await submoduleResponsePromise;
         expect(submoduleResponse).to.eql(id5PrebidResponse(MOCK_RESPONSE, config));
         expect(mockId5ExternalModule.calledOnce).to.be.true;
-        expect(mockId5ExternalModule.firstCall.args[0]).to.eql({ fetchCall: { url: ID5_ENDPOINT } });
+        expect(mockId5ExternalModule.firstCall.args[0]).to.eql({ fetchCall: { url: ID5_ENDPOINT, isDefault: true } });
       });
     });
 

@@ -369,7 +369,7 @@ export class IdFetchFlow {
         logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
         return {};
       })
-      .then(dynamicConfig => ({ fetchCall: this.#defaultFetchCall(), ...dynamicConfig }));
+      .then(dynamicConfig => ({ ...dynamicConfig, fetchCall: dynamicConfig.fetchCall || this.#defaultFetchCall() }));
     if (this.#isExternalModule()) {
       try {
         return await this.#externalModuleFlow(configCallPromise);
@@ -423,7 +423,7 @@ export class IdFetchFlow {
   }
 
   #defaultFetchCall() {
-    return { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` };
+    return { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json`, isDefault: true };
   }
 
   async #callForExtensions(extensionsCallConfig) {
