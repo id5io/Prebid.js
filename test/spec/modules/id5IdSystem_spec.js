@@ -33,7 +33,7 @@ describe('ID5 ID System', function () {
   const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
   const ID5_TEST_PARTNER_ID = 173;
   const ID5_ENDPOINT = `https://id5-sync.com/g/v2/${ID5_TEST_PARTNER_ID}.json`;
-  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v1/config/pbjs`;
+  const ID5_API_CONFIG_URL = `https://prebid.id5-tech.io/v2/config/pbjs`;
   const ID5_EXTENSIONS_ENDPOINT = 'https://extensions.id5-sync.com/test';
   const ID5_API_CONFIG = {
     fetchCall: {
