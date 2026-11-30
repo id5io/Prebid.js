@@ -938,6 +938,43 @@ describe('ID5 ID System', function () {
       await submoduleResponsePromise;
     });
 
+    it('should call the ID5 server without extensions when every extensions call fails', async function () {
+      const xhrServerMock = new XhrServerMock(server);
+
+      // Trigger the fetch but we await on it later
+      const submoduleResponsePromise = callSubmoduleGetId(getId5FetchConfig(), undefined, undefined);
+
+      const configRequest = await xhrServerMock.expectConfigRequest();
+      const extensionsRequest = await xhrServerMock.respondWithConfigAndExpectNext(configRequest, {
+        fetchCall: {
+          url: ID5_ENDPOINT
+        },
+        extensionsCalls: [
+          {
+            url: ID5_EXTENSIONS_ENDPOINT,
+            method: 'GET'
+          },
+          {
+            url: ID5_BOUNCE_ENDPOINT,
+            method: 'GET',
+            credentials: 'include'
+          }
+        ]
+      });
+      const bounceRequest = await xhrServerMock.expectNextRequest();
+
+      extensionsRequest.error();
+      bounceRequest.respond(500, responseHeader, '');
+
+      const fetchRequest = await xhrServerMock.expectNextRequest();
+      expect(fetchRequest.url).is.eq(ID5_ENDPOINT);
+      expect(JSON.parse(fetchRequest.requestBody).extensions).is.undefined;
+
+      fetchRequest.respond(200, responseHeader, JSON.stringify(ID5_JSON_RESPONSE));
+      const submoduleResponse = await submoduleResponsePromise;
+      expect(submoduleResponse).is.eql(id5PrebidResponse(ID5_JSON_RESPONSE, getId5FetchConfig()));
+    });
+
     it('should call the ID5 server with signature field from stored object', async function () {
       const xhrServerMock = new XhrServerMock(server);
 
