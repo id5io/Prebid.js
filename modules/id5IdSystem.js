@@ -38,9 +38,11 @@ const MODULE_NAME = 'id5Id';
 const GVLID = 131;
 export const ID5_STORAGE_NAME = 'id5id';
 const LOG_PREFIX = 'User ID - ID5 submodule: ';
-const ID5_API_CONFIG_URL = 'https://id5-sync.com/api/config/prebid';
+const ID5_API_CONFIG_URL = 'https://prebid.id5-tech.io/v1/config';
+const REDACTED = '__ID5_REDACTED__';
 const ID5_DOMAIN = 'id5-sync.com';
 const TRUE_LINK_SOURCE = 'true-link-id5-sync.com';
+const ID5_DEFAULT_FETCH_URL = 'https://id5-sync.com/g/v2';
 
 export const storage = getStorageManager({ moduleType: MODULE_TYPE_UID, moduleName: MODULE_NAME });
 
@@ -76,12 +78,14 @@ export const storage = getStorageManager({ moduleType: MODULE_TYPE_UID, moduleNa
  * @property {string} [url] - The URL for the extensions endpoint
  * @property {string} [method] - Overrides the HTTP method to use to make the call
  * @property {Object} [body] - Specifies a body to pass to the extensions endpoint
+ * @property {string} [credentials] - Overrides the credentials mode of the call
  */
 
 /**
  * @typedef {Object} DynamicConfig
  * @property {FetchCallConfig} [fetchCall] - The fetch call configuration
  * @property {ExtensionsCallConfig} [extensionsCall] - The extensions call configuration
+ * @property {ExtensionsCallConfig[]} [extensionsCalls] - The extensions calls to make in parallel, taking precedence over extensionsCall
  */
 
 /**
@@ -363,7 +367,12 @@ export class IdFetchFlow {
    * @returns {Promise<Id5Response>} The result of calling the server side
    */
   async execute() {
-    const configCallPromise = this.#callForConfig();
+    const configCallPromise = this.#callForConfig()
+      .catch(error => {
+        logWarn(LOG_PREFIX + 'Error while calling config endpoint. Continuing with the default configuration.', error);
+        return {};
+      })
+      .then(dynamicConfig => ({ ...dynamicConfig, fetchCall: dynamicConfig.fetchCall || this.#defaultFetchCall() }));
     if (this.#isExternalModule()) {
       try {
         return await this.#externalModuleFlow(configCallPromise);
@@ -393,20 +402,24 @@ export class IdFetchFlow {
 
   async #regularFlow(configCallPromise) {
     const fetchFlowConfig = await configCallPromise;
-    const extensionsData = await this.#callForExtensions(fetchFlowConfig.extensionsCall);
+    const extensionsData = await this.#collectExtensions(fetchFlowConfig);
     const fetchCallResponse = await this.#callId5Fetch(fetchFlowConfig.fetchCall, extensionsData);
     return this.#processFetchCallResponse(fetchCallResponse);
+  }
+
+  async #collectExtensions(fetchFlowConfig) {
+    const extensionsCalls = fetchFlowConfig.extensionsCalls || [fetchFlowConfig.extensionsCall].filter(call => call !== undefined);
+    const responses = await Promise.all(extensionsCalls.map(call => this.#callForExtensions(call)));
+    const extensions = Object.assign({}, ...responses);
+    return isEmpty(extensions) ? undefined : extensions;
   }
 
   async #callForConfig() {
     const url = this.submoduleConfig.params.configUrl || ID5_API_CONFIG_URL; // override for debug/test purposes only
     const response = await fetch(url, {
       method: 'POST',
-      body: JSON.stringify({
-        ...this.submoduleConfig,
-        bounce: true
-      }),
-      credentials: 'include'
+      body: JSON.stringify(redactSensitiveFields(this.submoduleConfig)),
+      credentials: 'omit'
     });
     if (!response.ok) {
       throw new Error('Error while calling config endpoint: ', response);
@@ -416,20 +429,26 @@ export class IdFetchFlow {
     return dynamicConfig;
   }
 
+  #defaultFetchCall() {
+    return { url: `${ID5_DEFAULT_FETCH_URL}/${this.submoduleConfig.params.partner}.json` };
+  }
+
   async #callForExtensions(extensionsCallConfig) {
-    if (extensionsCallConfig === undefined) {
+    try {
+      const { url, credentials } = extensionsCallConfig;
+      const method = extensionsCallConfig.method || 'GET';
+      const body = method === 'GET' ? undefined : JSON.stringify(extensionsCallConfig.body || {});
+      const response = await fetch(url, { method, body, credentials });
+      if (!response.ok) {
+        throw new Error(`Extensions endpoint responded with status ${response.status}`);
+      }
+      const extensions = await response.json();
+      logInfo(LOG_PREFIX + 'extensions response received from the server', extensions);
+      return extensions;
+    } catch (error) {
+      logWarn(LOG_PREFIX + 'Error while calling extensions endpoint. Continuing without extensions.', error);
       return undefined;
     }
-    const extensionsUrl = extensionsCallConfig.url;
-    const method = extensionsCallConfig.method || 'GET';
-    const body = method === 'GET' ? undefined : JSON.stringify(extensionsCallConfig.body || {});
-    const response = await fetch(extensionsUrl, { method, body });
-    if (!response.ok) {
-      throw new Error('Error while calling extensions endpoint: ', response);
-    }
-    const extensions = await response.json();
-    logInfo(LOG_PREFIX + 'extensions response received from the server', extensions);
-    return extensions;
   }
 
   async #callId5Fetch(fetchCallConfig, extensionsData) {
@@ -516,6 +535,19 @@ export class IdFetchFlow {
     }
     return fetchCallResponse;
   }
+}
+
+// Redacts a copy - the fetch call needs the real pd.
+function redactSensitiveFields(submoduleConfig) {
+  const redacted = { ...submoduleConfig };
+  if (submoduleConfig.params?.pd) {
+    redacted.params = { ...submoduleConfig.params, pd: REDACTED };
+  }
+  // Prebid's own field for a ready-made ID, set alongside storage.
+  if (submoduleConfig.value) {
+    redacted.value = REDACTED;
+  }
+  return redacted;
 }
 
 async function loadExternalModule(url) {
