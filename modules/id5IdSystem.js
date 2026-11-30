@@ -422,7 +422,7 @@ export class IdFetchFlow {
       credentials: 'omit'
     });
     if (!response.ok) {
-      throw new Error('Error while calling config endpoint: ', response);
+      throw new Error(`Config endpoint responded with status ${response.status}`);
     }
     const dynamicConfig = await response.json();
     logInfo(LOG_PREFIX + 'config response received from the server', dynamicConfig);
@@ -460,7 +460,7 @@ export class IdFetchFlow {
     });
     const response = await fetch(fetchUrl, { method: 'POST', body, credentials: 'include' });
     if (!response.ok) {
-      throw new Error('Error while calling fetch endpoint: ', response);
+      throw new Error(`Fetch endpoint responded with status ${response.status}`);
     }
     const fetchResponse = await response.json();
     logInfo(LOG_PREFIX + 'fetch response received from the server', fetchResponse);
