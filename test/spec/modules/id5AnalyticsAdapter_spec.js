@@ -443,6 +443,7 @@ describe('ID5 analytics adapter', () => {
           page: fullUrl,
           domain: 'www.blog.com',
           ref: 'https://referer.com/search?q=secret-ref',
+          frameLocation: 'https://frame.com/secret-frame?q=1',
           legacy: {
             reachedTop: true,
             stack: [fullUrl],
@@ -477,6 +478,7 @@ describe('ID5 analytics adapter', () => {
         page: 'https://www.blog.com:8443',
         domain: 'www.blog.com',
         ref: 'https://referer.com',
+        frameLocation: 'https://frame.com',
         legacy: {
           reachedTop: true,
           stack: ['https://www.blog.com:8443'],
