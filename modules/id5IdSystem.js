@@ -486,7 +486,7 @@ export class IdFetchFlow {
       'tml': toOrigin(referer.topmostLocation),
       'ref': toOrigin(referer.ref),
       'top': referer.reachedTop ? 1 : 0,
-      'u': toOrigin(referer.stack[0]) || toOrigin(window.location.href),
+      'u': toOrigin(referer.stack[0]) || toOrigin(referer.frameLocation),
       'v': '$prebid.version$',
       'storage': this.submoduleConfig.storage,
       'localStorage': storage.localStorageIsEnabled() ? 1 : 0,

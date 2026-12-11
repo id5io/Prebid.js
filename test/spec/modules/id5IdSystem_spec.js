@@ -586,6 +586,23 @@ describe('ID5 ID System', function () {
         fetchRequest.respond(200, responseHeader, JSON.stringify(ID5_JSON_RESPONSE));
         await submoduleResponsePromise;
       });
+
+      it('should fall back to the origin of the frame location when the stack is empty', async function () {
+        refererDetection.getRefererInfo.returns({
+          ...FULL_URLS_REFERER_INFO,
+          stack: [],
+          frameLocation: 'https://frame.com/secret-frame?q=secret-frame-query'
+        });
+        const xhrServerMock = new XhrServerMock(server);
+        const submoduleResponsePromise = callSubmoduleGetId(getId5FetchConfig(), undefined, undefined);
+
+        const fetchRequest = await xhrServerMock.expectFetchRequest();
+        expect(fetchRequest.requestBody).to.not.include('secret');
+        expect(JSON.parse(fetchRequest.requestBody).u).to.eq('https://frame.com');
+
+        fetchRequest.respond(200, responseHeader, JSON.stringify(ID5_JSON_RESPONSE));
+        await submoduleResponsePromise;
+      });
     });
 
     it('should call the ID5 server with gdpr data ', async function () {
