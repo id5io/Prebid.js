@@ -25,7 +25,7 @@ import { getStorageManager } from '../src/storageManager.js';
 import { MODULE_TYPE_UID } from '../src/activities/modules.js';
 import { PbPromise } from '../src/utils/promise.js';
 import { loadExternalScript } from '../src/adloader.js';
-import { toOrigin } from '../libraries/getOrigin/index.js';
+import { toOrigin } from '../libraries/urlUtils/urlUtils.js';
 
 /**
  * @typedef {import('../modules/userId/index.js').Submodule} Submodule

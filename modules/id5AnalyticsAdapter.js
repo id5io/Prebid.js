@@ -4,7 +4,7 @@ import adapterManager from '../src/adapterManager.js';
 import { ajax } from '../src/ajax.js';
 import { compressDataWithGZip, isGzipCompressionSupported, logError, logInfo } from '../src/utils.js';
 import * as events from '../src/events.js';
-import { toOrigin } from '../libraries/getOrigin/index.js';
+import { toOrigin } from '../libraries/urlUtils/urlUtils.js';
 
 /**
  * @typedef {import('./id5AnalyticsAdapter.d.ts').Id5AnalyticsAdapterOptions} Id5AnalyticsAdapterOptions
