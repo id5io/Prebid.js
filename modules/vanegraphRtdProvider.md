@@ -55,6 +55,7 @@ pbjs.setConfig({
 # Privacy
 
 - Only the page address is sent: origin and path, plus any parameters listed in `keepParams`. Query strings, which can carry user-specific values, and fragments are removed.
+- When `transmitPageDetail` is denied for Vanegraph, detected and configured URLs are reduced to the site's home page. If no usable URL is available, no request is sent.
 - No cookies, no storage, no user identifiers.
 - When GDPR applies and the CMP has given no consent string, the module makes no request.
 - When the publisher already sends `site.content.cat` in another taxonomy, it is left untouched; Vanegraph's categories are then sent only as `site.content.data` segments (segtax 9).

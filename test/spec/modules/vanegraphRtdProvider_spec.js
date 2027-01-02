@@ -1,5 +1,9 @@
 import { vanegraphSubmodule, pageUrl, setGptTargeting, startGptPage, consentMissing, GPT_KEYS } from 'modules/vanegraphRtdProvider.js';
 import { server } from 'test/mocks/xhr.js';
+import { config } from 'src/config.js';
+import { registerActivityControl } from 'src/activities/rules.js';
+import { ACTIVITY_TRANSMIT_PAGE_DETAIL } from 'src/activities/activities.js';
+import * as refererDetection from 'src/refererDetection.js';
 
 const KEY = 'pk_test123';
 
@@ -104,6 +108,57 @@ describe('vanegraphRtdProvider', function () {
       expect(request.method).to.equal('GET');
       expect(request.url).to.equal(`https://api.vanegraph.com/v1/rtd?key=${KEY}&url=${encodeURIComponent('https://news.example.pl/article')}`);
       expect(request.withCredentials).to.not.equal(true);
+    });
+
+    it('uses the detected publisher page when no URL is configured', function () {
+      config.setConfig({ pageUrl: 'https://publisher.example/news/story' });
+      try {
+        const callback = sinon.spy();
+        vanegraphSubmodule.getBidRequestData(bidConfig(), callback, { params: { publishableKey: KEY, setGptTargeting: false } });
+        const url = new URL(server.requests[0].url);
+        expect(url.searchParams.get('url')).to.equal('https://publisher.example/news/story');
+        server.requests[0].respond(202, JSON_HEADERS, JSON.stringify({ status: 'pending' }));
+        expect(callback.calledOnce).to.equal(true);
+      } finally {
+        config.resetConfig();
+      }
+    });
+
+    it('reduces detected and configured URLs when page detail is denied for Vanegraph', function () {
+      const seen = [];
+      const unregister = registerActivityControl(ACTIVITY_TRANSMIT_PAGE_DETAIL, 'test Vanegraph', params => {
+        seen.push(params);
+        return params.component === 'rtd.vanegraph' ? { allow: false } : undefined;
+      });
+      config.setConfig({ pageUrl: 'https://publisher.example/news/story' });
+      try {
+        for (const params of [{}, { url: 'https://publisher.example/other/story?article=7', keepParams: ['article'] }]) {
+          vanegraphSubmodule.getBidRequestData(bidConfig(), sinon.spy(), { params: { publishableKey: KEY, setGptTargeting: false, ...params } });
+        }
+        expect(server.requests).to.have.length(2);
+        server.requests.forEach(request => {
+          expect(new URL(request.url).searchParams.get('url')).to.equal('https://publisher.example/');
+        });
+        expect(seen.some(params => params.componentType === 'rtd' && params.componentName === 'vanegraph')).to.equal(true);
+      } finally {
+        unregister();
+        config.resetConfig();
+      }
+    });
+
+    it('completes without a request when the page and frame URLs are unavailable', function () {
+      const stub = sinon.stub(refererDetection, 'getRefererInfo').returns({ page: null, frameLocation: null });
+      try {
+        const callback = sinon.spy();
+        const gpt = fakeGpt({ vg_safety: 'none', pos: 'top' });
+        vanegraphSubmodule.getBidRequestData(bidConfig(), callback, { params: { publishableKey: KEY } });
+        expect(server.requests).to.have.length(0);
+        expect(callback.calledOnce).to.equal(true);
+        runGptQueue(gpt);
+        expect(gpt.kv).to.deep.equal({ pos: 'top' });
+      } finally {
+        stub.restore();
+      }
     });
 
     it('makes no request when GDPR applies and there is no consent string', function () {

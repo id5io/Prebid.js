@@ -13,6 +13,8 @@
 
 import { qualifiedAjaxBuilder } from '../src/ajax.js';
 import { MODULE_TYPE_RTD } from '../src/activities/modules.js';
+import { activityParams } from '../src/activities/activityParams.js';
+import { redactor } from '../src/activities/redactor.js';
 import { submodule } from '../src/hook.js';
 import { getRefererInfo } from '../src/refererDetection.js';
 import { logError, logInfo, mergeDeep } from '../src/utils.js';
@@ -70,8 +72,13 @@ function init(config: RTDProviderConfig<'vanegraph'>): boolean {
  * The page to classify: origin and path only, plus any query parameters the publisher listed in keepParams.
  * Query strings can carry user-specific values (account ids, reset tokens), so they are dropped by default.
  */
-export function pageUrl(params?: Partial<VanegraphRtdParams>): string {
-  const raw = String(params?.url || getRefererInfo().page || window.location.href);
+export function pageUrl(params?: Partial<VanegraphRtdParams>): string | null {
+  const activity = activityParams(MODULE_TYPE_RTD, MODULE_NAME);
+  const referer = params?.url
+    ? redactor(activity).refererInfo({ page: params.url })
+    : getRefererInfo(activity);
+  const raw = referer.page || referer.frameLocation;
+  if (!raw) return null;
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -153,6 +160,11 @@ function getBidRequestData(reqBidsConfigObj: StartAuctionOptions, callback: () =
     return;
   }
   const page = pageUrl(params);
+  if (!page) {
+    if (gpt) startGptPage(null);
+    callback();
+    return;
+  }
   // Before the request, not after it: the auction may go ahead, and ads refresh, before the response arrives.
   if (gpt) startGptPage(page);
   const endpoint = `${params.endpoint || DEFAULT_ENDPOINT}?key=${encodeURIComponent(params.publishableKey)}&url=${encodeURIComponent(page)}`;
